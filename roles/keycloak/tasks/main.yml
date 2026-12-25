@@ -4,16 +4,48 @@
   ansible.builtin.file:
     name: "{{ keycloak_container_build_directory }}"
     state: directory
-    recurse: yes
     mode: 0700
   tags:
     - keycloak-build-container
 
 - name: Ensure provider jars directory exists
   ansible.builtin.file:
-    name: "{{ keycloak_provider_jars_directory }}"
+    name: "{{ keycloak_build_provider_jars_directory }}"
     state: directory
-    mode: 0775
+    mode: "0700"
+  tags:
+    - keycloak-build-container
+
+- name: Ensure provider jars are downloaded
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    checksum: "{{ item.checksum }}"
+    dest: "{{ keycloak_build_provider_jars_directory }}/{{ item.name }}"
+    mode: "0644"
+  loop: "{{ keycloak_providers }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: keycloak_providers_downloaded
+  tags:
+    - keycloak-build-container
+
+- name: Find provider jars
+  ansible.builtin.find:
+    paths: "{{ keycloak_build_provider_jars_directory }}"
+    file_type: any
+  register: keycloak_providers_present
+  tags:
+    - keycloak-build-container
+
+- name: Ensure unlisted provider jars are absent
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ keycloak_providers_present.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: item.path | basename not in keycloak_providers | map(attribute='name')
+  register: keycloak_providers_removed
   tags:
     - keycloak-build-container
 
@@ -48,7 +80,14 @@
       path: "{{ keycloak_container_build_directory }}"
     source: build
     state: present
-    force_source: "{{ keycloak_buildfile_info.changed or keycloak_container_image_upstream_status.changed or (keycloak_force_rebuild_container | default(false))}}"
+    force_source: >-
+      {{
+        keycloak_buildfile_info.changed
+        or keycloak_container_image_upstream_status.changed
+        or keycloak_providers_downloaded.changed
+        or keycloak_providers_removed.changed
+        or (keycloak_force_rebuild_container | default(false))
+      }}
   register: keycloak_container_image_status
   tags:
     - keycloak-container

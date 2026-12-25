@@ -10,11 +10,13 @@ ENV KC_DB=$DB_VENDOR
 
 WORKDIR {{ keycloak_container_working_directory }}
 
+{% if keycloak_providers | length > 0 %}
 ADD ./providers/* providers/
 # Workaround to set correct mode on jar files
 USER root
 RUN chmod -R 0770 providers/*
 USER keycloak
+{% endif %}
 
 RUN {{ keycloak_container_working_directory }}/bin/kc.sh --verbose build
 {%- for argument in keycloak_container_build_flags | dict2items(key_name='flag', value_name='value') %} \

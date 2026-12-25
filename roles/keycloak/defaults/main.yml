@@ -9,10 +9,9 @@ keycloak_container_image_name: "keycloak:{{ keycloak_version }}-custom"
 keycloak_container_database_vendor: postgres
 keycloak_base_path: /opt/keycloak
 keycloak_container_build_directory: "{{ keycloak_base_path }}/build"
-keycloak_container_build_jar_directory: providers
 keycloak_container_build_flags: {}
-keycloak_provider_jars_directory: "{{ keycloak_base_path }}/providers"
-keycloak_build_provider_jars_directory: "{{ keycloak_container_build_directory }}/{{ keycloak_container_build_jar_directory }}"
+keycloak_build_provider_jars_directory: "{{ keycloak_container_build_directory }}/providers"
+keycloak_providers: []
 
 keycloak_database_hostname: localhost
 keycloak_database_port: 5432
