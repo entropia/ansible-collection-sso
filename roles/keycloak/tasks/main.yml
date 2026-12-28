@@ -4,7 +4,7 @@
   ansible.builtin.file:
     name: "{{ keycloak_container_build_directory }}"
     state: directory
-    mode: 0700
+    mode: "0700"
   tags:
     - keycloak-build-container
 
@@ -53,7 +53,7 @@
   ansible.builtin.template:
     src: Dockerfile.j2
     dest: "{{ keycloak_container_build_directory }}/Dockerfile"
-    mode: 0700
+    mode: "0700"
   register: keycloak_buildfile_info
   tags:
     - keycloak-container
@@ -105,7 +105,9 @@
     labels: "{{ keycloak_container_labels | default(omit, true) }}"
     volumes: "{{ keycloak_container_volumes | default(omit, true) }}"
     restart_policy: "{{ keycloak_container_restart_policy }}"
-    recreate: "{{ keycloak_container_force_recreate | default(false) or (keycloak_container_image_status.changed if keycloak_container_image_status is defined else false) }}"
+    recreate: >-
+      {{ keycloak_container_force_recreate | default(false)
+         or (keycloak_container_image_status.changed if keycloak_container_image_status is defined else false) }}
     state: started
     command: "{{ keycloak_container_command }}"
   tags:
